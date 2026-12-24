@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px #ddd;
+        }
+
+        h1 {
+            color: #2563eb;
+            text-align: center;
+        }
+
+        input {
+            padding: 12px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+
+        th, td {
+            padding: 15px;
+            border-bottom: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        .delete {
+            background: #dc2626;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Student Management System</h1>
+
+    <h2>Tələbə əlavə et</h2>
+
+    <form id="studentForm">
+        <input id="name" placeholder="Ad" required>
+        <input id="surname" placeholder="Soyad" required>
+        <input id="age" type="number" min="1"
+               placeholder="Yaş" required>
+
+        <button type="submit">Əlavə et</button>
+    </form>
+
+    <h2>Tələbələrin siyahısı</h2>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Ad</th>
+            <th>Soyad</th>
+            <th>Yaş</th>
+            <th>Əməliyyat</th>
+        </tr>
+        </thead>
+
+        <tbody id="studentList"></tbody>
+    </table>
+
+</div>
+
+<script>
+    async function loadStudents() {
+        const response = await fetch('/students');
+        if (!response.ok) throw new Error('Xəta');
+
+        const students = await response.json();
+        const list = document.getElementById('studentList');
+
+        list.replaceChildren();
+
+        students.forEach(student => {
+            const row = list.insertRow();
+
+            [student.id, student.name,
+                student.surname, student.age].forEach(value => {
+                row.insertCell().textContent = value;
+            });
+
+            const button = document.createElement('button');
+            button.textContent = 'Sil';
+            button.className = 'delete';
+            button.onclick = () => deleteStudent(student.id);
+
+            row.insertCell().appendChild(button);
+        });
+    }
+
+    document.getElementById('studentForm')
+        .addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const student = {
+                name: document.getElementById('name').value,
+                surname: document.getElementById('surname').value,
+                age: Number(document.getElementById('age').value)
+            };
+
+            const response = await fetch('/students', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(student)
+            });
+
+            if (!response.ok) {
+                alert('Tələbə əlavə edilmədi');
+                return;
+            }
+
+            this.reset();
+            loadStudents();
+        });
+
+    async function deleteStudent(id) {
+        const response = await fetch('/students/' + id, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            loadStudents();
+        } else {
+            alert('Tələbə silinmədi');
+        }
+    }
+
+    loadStudents().catch(() => alert('Məlumatlar yüklənmədi'));
+</script>
+
+</body>
+</html>
